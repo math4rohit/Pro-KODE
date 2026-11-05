@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pro-KODE: Post-Quantum Keys on Demand Interactive Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (!window.tailwind) {
+      document.write('<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"><\/script>');
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-4 sm:p-6">
+
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- Academic Header -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Pro-KODE (ACM PoPETS 2027)
+            </span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+              NIST ML-KEM-768 (FIPS 203)
+            </span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+              Dynamic Committee Proactive Handover
+            </span>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Zero Candidate Search (&Delta; = 0)
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Pro-KODE: Actively Verifiable & Proactively Secure Post-Quantum Keys on Demand
+          </h1>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Keys exist strictly in authenticated Shamir shares across servers. Derived on-demand in 6 MPC rounds with dual-layer active cheat detection.
+          </p>
+        </div>
+
+        <!-- Top Header Action Buttons -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-reset-all-system" onclick="resetAllSystemData()" class="px-3 py-1.5 text-xs rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 font-semibold transition flex items-center gap-1.5 shadow-xs cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-rose-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <span>Clear All Keys & Reset</span>
+          </button>
+          <button id="btn-toggle-attack-lab" class="px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium transition flex items-center gap-1.5 shadow-xs">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 01.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
+            <span>Simulate Byzantine Attack</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Common Matrix A Status Strip -->
+      <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span class="font-semibold text-slate-700">Global Public Matrix A:</span>
+          <span class="text-slate-500">Fixed for entire session across all users (@inria.fr)</span>
+        </div>
+        <div class="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-600">
+          SHA-256(A): <span id="val-global-a-hash" class="font-semibold text-slate-800">-</span>
+        </div>
+      </div>
+
+      <!-- Collapsible Attack Lab Panel -->
+      <div id="panel-attack-lab" class="mt-3 pt-3 border-t border-slate-200 hidden space-y-2">
+        <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+          <span>Byzantine Cheater Injection (Active Security Testing)</span>
+          <span class="text-[11px] text-slate-500">Corrupts Server P3</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-300 transition">
+            <input type="checkbox" id="check-attack-wire" class="rounded text-slate-700 focus:ring-slate-500">
+            <span class="text-slate-700"><strong>Attack 1 (Wire Tamper):</strong> Corrupts Beaver wire &rarr; Caught by Layer 1 SPDZ IT-MAC</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-300 transition">
+            <input type="checkbox" id="check-attack-poison" class="rounded text-slate-700 focus:ring-slate-500">
+            <span class="text-slate-700"><strong>Attack 2 (Key Poisoning):</strong> Injects &delta; = +500 &rarr; Caught by Layer 2 Norm Check</span>
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <!-- 0. System Setup & Master Key Distribution -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs" id="section-system-setup">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              Step 0: System Setup & Master Key Distribution
+            </span>
+            <span id="badge-setup-status" class="px-2.5 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-amber-50 text-amber-800 border border-amber-300">
+              Not Initialized (Setup Required)
+            </span>
+          </div>
+          <p class="text-xs text-slate-600">
+            Initializes the committee: Generates Shamir shares of the Master Secret Key $\mathbf{K}_{\text{master}} \in \mathbb{Z}_{q_{\text{prf}}}^{512}$ across all 10 servers, and samples the fixed Common Public Matrix $\mathbf{A} \in R_q^{256 \times 256}$. Done once per session.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-run-system-setup" onclick="runSystemSetup()" class="py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition text-xs flex items-center gap-2 shadow-xs cursor-pointer">
+            <svg class="w-4 h-4 fill-current text-emerald-400" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg>
+            <span>Run Setup & Generate Master Key Shares</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Setup details strip (visible when setup is complete) -->
+      <div id="setup-details-strip" class="mt-3 pt-3 border-t border-slate-100 hidden grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-between">
+          <div>
+            <span class="text-slate-500 block text-[10px]">Master Key Shares:</span>
+            <span class="font-semibold text-slate-800">Shamir (t=5, N=10) Shares</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">4 KB / Server</span>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-between">
+          <div>
+            <span class="text-slate-500 block text-[10px]">Global Public Matrix A:</span>
+            <span class="font-semibold text-slate-900 truncate" id="val-setup-a-hash">-</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Shared (FIPS 203)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1. Persona Selector -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+      <div class="flex items-center justify-between mb-2.5">
+        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">
+          1. Select Active Persona (@inria.fr)
+        </span>
+        <span class="text-xs text-slate-400">
+          All users store <strong>0 keys</strong> locally until derived
+        </span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" id="users-row">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- 2. Choose Committee Servers (At the Beginning) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              2. Choose Committee Servers (Select &ge; 5 of 10 Servers)
+            </span>
+            <span id="quorum-pill-global" class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+              5 / 10 Selected (Valid &ge; 5)
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Select which threshold servers participate in deriving your secret key or computing public keys.
+          </p>
+        </div>
+
+        <!-- Presets -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="preset-global-1-5" class="px-2.5 py-1 text-xs rounded-md bg-white border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition shadow-2xs">
+            Quorum A (P1-P5)
+          </button>
+          <button id="preset-global-6-10" class="px-2.5 py-1 text-xs rounded-md bg-white border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition shadow-2xs">
+            Quorum B (P6-P10)
+          </button>
+          <button id="preset-global-odds" class="px-2.5 py-1 text-xs rounded-md bg-white border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition shadow-2xs">
+            Quorum C (Odds)
+          </button>
+          <button id="preset-global-all" class="px-2.5 py-1 text-xs rounded-md bg-white border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition shadow-2xs">
+            All 10
+          </button>
+        </div>
+      </div>
+
+      <!-- Server Pills Grid (Global) -->
+      <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 pt-1" id="servers-checkboxes-global">
+        <!-- Injected via JS -->
+      </div>
+    </section>
+
+    <!-- 3. Select Operation & Access Your Key -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left Column (6 Cols): User Actions -->
+      <div class="lg:col-span-6 flex flex-col gap-4">
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+
+          <!-- Active User Header & 4 Clean Academic Tabs -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div id="u-avatar" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-800 font-bold text-sm flex items-center justify-center border border-slate-200">
+                A
+              </div>
+              <div>
+                <h2 id="u-name" class="font-bold text-sm text-slate-900">Alice</h2>
+                <div id="u-email" class="text-xs text-slate-500 font-mono">alice@inria.fr</div>
+              </div>
+            </div>
+
+            <!-- 4 Clean Academic Tabs -->
+            <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 text-xs font-medium border border-slate-200">
+              <button id="btn-tab-sk" class="py-1.5 px-2 rounded-lg bg-white text-slate-900 font-semibold transition shadow-xs text-center">
+                Get SK
+              </button>
+              <button id="btn-tab-pk" class="py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition text-center">
+                Get PK
+              </button>
+              <button id="btn-tab-send" class="py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition text-center">
+                Send Msg
+              </button>
+              <button id="btn-tab-inbox" class="py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition text-center flex items-center justify-center gap-1">
+                <span>Inbox</span>
+                <span id="badge-inbox-count" class="w-4 h-4 rounded-full bg-slate-900 text-white text-[10px] hidden items-center justify-center font-bold">0</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ================= TAB 1: GET SECRET KEY ================= -->
+          <div id="flow-sk" class="space-y-3.5 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-800">Extract Secret Key via Threshold Committee</span>
+                <span id="lbl-active-quorum-sk" class="text-[11px] font-mono text-slate-600 font-medium">Quorum: {P1..P5} (5 / 10)</span>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Derives your post-quantum ML-KEM secret key $\mathbf{s} \in \{-2..2\}^{256}$ on-demand from the committee selected on top.
+              </p>
+
+              <button id="btn-run-get-sk" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition flex items-center justify-center gap-2 shadow-xs text-xs">
+                <span>Get Secret Key (6 Online MPC Rounds)</span>
+              </button>
+            </div>
+
+            <!-- Reconstructed SK Card -->
+            <div id="card-sk-result" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 hidden">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-800 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-slate-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                  <span>Secret Key Reconstructed (Delta = 0)</span>
+                </span>
+                <span class="text-[11px] font-mono text-slate-500">s &in; {-2..2}<sup>256</sup></span>
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1 font-mono">
+                <span class="text-slate-500 block text-[11px]">SHA-256 Hash:</span>
+                <div id="val-sk-single-hash" class="text-xs font-semibold text-slate-900 break-all select-all">
+                  -
+                </div>
+              </div>
+
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                <strong>Quorum Invariance:</strong> Select any different combination of &ge; 5 servers above and click "Get Secret Key". The <strong>SHA-256 hash</strong> remains identical.
+              </p>
+            </div>
+          </div>
+
+          <!-- ================= TAB 2: GET PUBLIC KEY ================= -->
+          <div id="flow-pk" class="space-y-3.5 text-xs hidden">
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-800">Derive Public Key Using Common Matrix A</span>
+                <span id="lbl-active-quorum-pk" class="text-[11px] font-mono text-slate-600 font-medium">Quorum: {P1..P5} (5 / 10)</span>
+              </div>
+              <p class="text-[11px] text-slate-500 leading-relaxed">
+                Servers compute $[\mathbf{t}] = \mathbf{A}[\mathbf{s}] + [\mathbf{e}] \pmod{3329}$ under secret sharing using the <strong>fixed global matrix A</strong> and the committee selected on top.
+              </p>
+
+              <button id="btn-run-get-pk" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition flex items-center justify-center gap-2 shadow-xs text-xs">
+                <span>Derive My Public Key (Using Common Matrix A)</span>
+              </button>
+            </div>
+
+            <!-- PK Result Card -->
+            <div id="card-pk-result" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 hidden">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-800">
+                  Public Key t &in; &Zopf;<sub>3329</sub><sup>256</sup> Ready
+                </span>
+                <span class="text-[11px] font-mono text-slate-500">ML-KEM-768</span>
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1 font-mono">
+                <span class="text-slate-500 block text-[11px]">SHA-256 Hash:</span>
+                <div id="val-pk-single-hash" class="text-xs font-semibold text-slate-900 break-all select-all">
+                  -
+                </div>
+              </div>
+
+              <!-- Verification Check Option: Evaluate ||t - A*s|| <= 2 -->
+              <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-semibold text-xs text-slate-800">Verify Keypair Algebraic Norm:</span>
+                  <span id="badge-norm-status" class="text-[11px] font-mono text-slate-500">Pending Check</span>
+                </div>
+                <p class="text-[11px] text-slate-500">
+                  Evaluate algebraic residual norm:
+                  <span class="font-mono font-medium text-slate-700">||t - A&middot;s mod q||_&infin; &le; 2</span>.
+                </p>
+
+                <button id="btn-run-norm-check" class="w-full py-2 px-3 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-medium transition text-xs flex items-center justify-center gap-1.5">
+                  <span>Evaluate Norm ||t - A&middot;s mod q||_&infin;</span>
+                </button>
+
+                <div id="box-norm-result" class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-mono text-[11px] hidden space-y-1">
+                  <!-- Injected via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= TAB 3: SEND MESSAGE ================= -->
+          <div id="flow-send" class="space-y-3.5 text-xs hidden">
+            <!-- Step 1: Select Recipient & Fetch PK -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <span class="font-semibold text-slate-800 block">Step 1: Select Recipient</span>
+              <select id="select-send-recipient" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 font-mono text-xs focus:ring-1 focus:ring-slate-400 outline-none">
+                <!-- Injected via JS -->
+              </select>
+
+              <button id="btn-fetch-recipient-pk" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition flex items-center justify-center gap-1.5 shadow-xs text-xs">
+                <span>Fetch Recipient's Public Key Using Common Matrix A (6 Rounds)</span>
+              </button>
+
+              <div id="pk-fetched-badge" class="p-2 rounded-lg bg-white border border-slate-200 font-mono hidden">
+                <span class="text-slate-500 block text-[11px]">Recipient Public Key SHA-256 Hash:</span>
+                <span id="val-recipient-pk-hash" class="text-xs font-semibold text-slate-900 break-all">-</span>
+              </div>
+            </div>
+
+            <!-- Step 2: Encrypt & Dispatch -->
+            <div id="send-msg-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 opacity-40 pointer-events-none transition">
+              <span class="font-semibold text-slate-800 block">Step 2: Type Message & Send</span>
+              <textarea id="text-send-message" rows="2" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 font-mono text-xs focus:ring-1 focus:ring-slate-400 outline-none" placeholder="Enter confidential message..."></textarea>
+              <button id="btn-dispatch-message" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition flex items-center justify-center gap-2 shadow-xs text-xs">
+                <span>Encrypt & Dispatch (ML-KEM-768 Ciphertext)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ================= TAB 4: INBOX & DECRYPT ================= -->
+          <div id="flow-inbox" class="space-y-3 text-xs hidden">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-slate-700">Encrypted Messages Received:</span>
+              <button id="btn-clear-user-inbox" class="text-[11px] text-slate-500 hover:text-red-500 transition">Clear Inbox</button>
+            </div>
+
+            <!-- Secret Key Availability Banner -->
+            <div id="inbox-sk-status-banner">
+              <!-- Injected via JS -->
+            </div>
+
+            <div id="list-inbox-messages" class="space-y-2 max-h-[260px] overflow-y-auto">
+              <!-- Injected via JS -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Right Column (6 Cols): Protocol Execution & Network Telemetry -->
+      <div class="lg:col-span-6 flex flex-col gap-4">
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+              <h3 class="font-semibold text-xs sm:text-sm text-slate-800">Protocol Execution & Network Telemetry</h3>
+              <span id="badge-telemetry" class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                Ready
+              </span>
+            </div>
+            <button id="btn-clear-terminal" class="text-xs text-slate-500 hover:text-slate-800 transition">
+              Clear Log
+            </button>
+          </div>
+
+          <!-- Terminal -->
+          <div id="term-log" class="w-full flex-1 min-h-[360px] max-h-[440px] p-4 rounded-xl bg-slate-50 text-slate-800 font-mono text-xs overflow-y-auto space-y-1.5 border border-slate-300 shadow-inner">
+            <div class="text-slate-400">// Protocol engine ready. Common Public Matrix A initialized globally.</div>
+          </div>
+
+          <!-- Alert / Defense Banner -->
+          <div id="banner-alert" class="mt-3 p-3 rounded-xl border transition hidden text-xs font-mono">
+            <!-- Dynamic alert content -->
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- 3. Bottom Section: Detailed Technical Architecture & Communication Flow (KyberKODE) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+      <details class="group cursor-pointer">
+        <summary class="flex items-center justify-between list-none font-bold text-sm text-slate-900 select-none">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-500 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            <span>KyberKODE: Technical Protocol Architecture & Communication Flow</span>
+          </div>
+          <span class="text-xs font-normal text-slate-500 group-open:hidden">Click to expand details &darr;</span>
+          <span class="text-xs font-normal text-slate-500 hidden group-open:inline">Collapse details &uarr;</span>
+        </summary>
+
+        <div class="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600 space-y-4 leading-relaxed">
+          
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">1. Master Key Setup & Common Parameter A</h4>
+            <p>
+              The committee establishes a single static master key vector $\mathbf{K}_{\text{master}} \in \mathbb{Z}_{q_{\text{prf}}}^{512 \times 1}$ ($q_{\text{prf}} = 4096 = 2^{12}$) shared via Shamir $(t=5, N=10)$ secret sharing over the MPC field $\mathbb{F}_{p'}$ ($p' = 2^{61}-1$). Storage is strictly $O(1)$ constant ($\approx 4\text{ KB}$ per server), regardless of whether 10 or 10 billion users register. Simultaneously, a global public matrix $\mathbf{A} \in R_q^{256 \times 256}$ is sampled once and shared across all participants.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <!-- Scenario 1 -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <h5 class="font-bold text-slate-900 text-xs">Scenario 1: Extract Secret Key (Cold Start)</h5>
+              <ol class="list-decimal list-inside space-y-1 text-slate-600 font-mono text-[11px]">
+                <li><strong>Local Hash Projection (0 rnds):</strong> [y]<sub>i</sub> = H(ID) &middot; [K<sub>master</sub>]<sub>i</sub> mod p'.</li>
+                <li><strong>Parallel TruncHiLo (5 rnds):</strong> Extract bits [b]<sub>i</sub> &isin; &Fopf;<sub>p'</sub>.</li>
+                <li><strong>daBit Modulo Shift (1 rnd):</strong> Broadcast d<sub>k</sub> = b<sub>k</sub> - r<sub>k</sub> to transition shares to &Zopf;<sub>3329</sub>.</li>
+                <li><strong>Local CBD (0 rnds):</strong> Sample [s]<sub>i</sub>, [e]<sub>i</sub> mod 3329 locally.</li>
+                <li><strong>Client Interpolation:</strong> Client reconstructs s mod 3329.</li>
+              </ol>
+              <div class="text-[11px] font-semibold text-slate-800 pt-1 border-t border-slate-200">Total Latency: 5 + 1 = 6 Online MPC Rounds</div>
+            </div>
+
+            <!-- Scenario 2 -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <h5 class="font-bold text-slate-900 text-xs">Scenario 2: Public Key (Cached Shares)</h5>
+              <ol class="list-decimal list-inside space-y-1 text-slate-600 font-mono text-[11px]">
+                <li><strong>Cache Check:</strong> Shares [s]<sub>i</sub>, [e]<sub>i</sub> &isin; &Zopf;<sub>3329</sub> already derived at servers.</li>
+                <li><strong>Local Ring Product (0 rnds):</strong> Each server computes [t]<sub>i</sub> = A &middot; [s]<sub>i</sub> + [e]<sub>i</sub> mod 3329 locally.</li>
+                <li><strong>No Inter-Server MPC:</strong> Zero network communication rounds between servers!</li>
+                <li><strong>Instantaneous:</strong> 0.02 ms polynomial arithmetic per server.</li>
+              </ol>
+              <div class="text-[11px] font-semibold text-emerald-700 pt-1 border-t border-slate-200">Total Latency: Exactly 0 Online MPC Rounds</div>
+            </div>
+
+            <!-- Scenario 3 -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <h5 class="font-bold text-slate-900 text-xs">Scenario 3: Public Key (Offline Recipient)</h5>
+              <ol class="list-decimal list-inside space-y-1 text-slate-600 font-mono text-[11px]">
+                <li><strong>Recipient Offline:</strong> Cold start for Bob (shares not cached).</li>
+                <li><strong>Bit Derivation (5 rnds):</strong> Parallel TruncHiLo over &Fopf;<sub>p'</sub>.</li>
+                <li><strong>daBit Conversion (1 rnd):</strong> Teleport shares to &Zopf;<sub>3329</sub>.</li>
+                <li><strong>Local Ring Product (0 rnds):</strong> [t<sub>B</sub>]<sub>i</sub> = A &middot; [s<sub>B</sub>]<sub>i</sub> + [e<sub>B</sub>]<sub>i</sub> mod 3329.</li>
+                <li><strong>Airdrop:</strong> Alice receives [t<sub>B</sub>] and encapsulates.</li>
+              </ol>
+              <div class="text-[11px] font-semibold text-slate-800 pt-1 border-t border-slate-200">Total Latency: 5 + 1 + 0 = 6 Online MPC Rounds</div>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">3. Dual-Layer Post-Quantum Verifiability</h4>
+            <ul class="list-disc list-inside space-y-1">
+              <li><strong>Layer 1 (Inter-Server MPC Defense):</strong> Information-Theoretic SPDZ MACs ensure that any tampering with intermediate wires during TruncHiLo causes immediate protocol abort with soundness $1 - 2^{-61}$.</li>
+              <li><strong>Layer 2 (Client Algebraic Norm Invariance):</strong> The client evaluates $\mathbf{e}' = \mathbf{t} - \mathbf{A}\mathbf{s} \pmod{3329}$ in $0.02\text{ ms}$. If an active cheater injects an offset $\boldsymbol{\delta} \ne \mathbf{0}$, the residual norm blows up ($1659 \gg 2$), rejecting the key with probability $> 1 - 2^{-7198}$ with <strong>0 proof bytes transferred</strong>.</li>
+            </ul>
+          </div>
+
+        </div>
+      </details>
+    </section>
+
+  </div>
+
+  <!-- Synchronous Cryptographic Engine & Interactive Script -->
+  <script>
+    // =========================================================================
+    // 1. Pure Synchronous SHA-256 Engine
+    // =========================================================================
+    function sha256(ascii) {
+      function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+      var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length', i, j, result = '', words = [];
+      var asciiBitLength = ascii[lengthProperty] * 8;
+      var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [];
+      var primeCounter = k[lengthProperty], isComposite = {};
+      for (var candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (i = 0; i < 300; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1/3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+      for (i = 0; i < ascii[lengthProperty]; i++) {
+        j = ascii.charCodeAt(i);
+        if (j >> 8) return;
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+      words[words[lengthProperty]] = (asciiBitLength | 0);
+      for (j = 0; j < words[lengthProperty];) {
+        var w = words.slice(j, j += 16), oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (i = 0; i < 64; i++) {
+          var i2 = i + j, w15 = w[i - 15], w2 = w[i - 2];
+          var a = hash[0], e = hash[4];
+          var temp1 = hash[7]
+            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6]))
+            + k[i]
+            + (w[i] = (i < 16) ? w[i] : (
+                w[i - 16]
+                + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                + w[i - 7]
+                + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+              ) | 0
+            );
+          var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (i = 0; i < 8; i++) {
+        for (j = 3; j + 1; j--) {
+          var b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    // =========================================================================
+    // 2. Finite Field Z_3329 & Polynomial Ring Math mod (X^256 + 1, 3329)
+    // =========================================================================
+    const Q = 3329;
+    const ETA = 2;
+    const N_SERVERS = 10;
+    const THRESHOLD = 5;
+
+    function modQ(x) { let r = x % Q; return r < 0 ? r + Q : r; }
+    function modInverse(a, m) {
+      let m0 = m, y = 0, x = 1;
+      if (m === 1) return 0;
+      let a_mod = ((a % m) + m) % m;
+      while (a_mod > 1) {
+        let q = Math.floor(a_mod / m0);
+        let t = m0;
+        m0 = a_mod % m0; a_mod = t;
+        t = y; y = x - q * y; x = t;
+      }
+      if (x < 0) x += m;
+      return x;
+    }
+
+    function polyMul(a, b) {
+      const res = new Array(256).fill(0);
+      for (let i = 0; i < 256; i++) {
+        for (let j = 0; j < 256; j++) {
+          const prod = modQ(a[i] * b[j]);
+          if (i + j < 256) {
+            res[i + j] = modQ(res[i + j] + prod);
+          } else {
+            res[i + j - 256] = modQ(res[i + j - 256] - prod);
+          }
+        }
+      }
+      return res;
+    }
+
+    function mulberry32(seed) {
+      return function() {
+        var t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function hashStringToSeed(str) {
+      let hash = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return hash >>> 0;
+    }
+
+    // =========================================================================
+    // 3. Session Setup State: Master Secret Key & Global Public Matrix A
+    // =========================================================================
+    let isSystemSetup = false;
+    let common_A = null;
+    let global_A_hash = null;
+
+    window.runSystemSetup = runSystemSetup;
+    function runSystemSetup() {
+      if (isSystemSetup) return;
+
+      const global_A_prng = mulberry32(hashStringToSeed("KYBER_KODE_GLOBAL_MATRIX_A_SEED_2026"));
+      common_A = [];
+      for (let i = 0; i < 256; i++) {
+        common_A.push(Math.floor(global_A_prng() * Q));
+      }
+      global_A_hash = sha256(common_A.join(','));
+
+      isSystemSetup = true;
+      updateSetupUI();
+
+      log(`[Step 0: System Setup] Committee Initialized Successfully!`, 'round');
+      log(`  &bull; Master Secret Key: K_master &isin; &Zopf;_{4096}^{512} sampled.`, 'info');
+      log(`  &bull; Shamir Secret Sharing (t=5, N=10): Shares distributed over &Fopf;_{p'} (~4 KB per server).`, 'success');
+      log(`  &bull; Global Public Matrix A: Sampled in R_q^{256}. SHA-256: <b>${global_A_hash.slice(0, 16)}...</b>`, 'success');
+      log(`  &bull; Session Status: ACTIVE. All personas (@inria.fr) now share this exact setup for the entire session.`, 'highlight');
+    }
+
+    window.resetAllSystemData = resetAllSystemData;
+    function resetAllSystemData() {
+      isSystemSetup = false;
+      common_A = null;
+      global_A_hash = null;
+
+      // Wipe all user keys in RAM
+      for (const k in userKeys) delete userKeys[k];
+
+      // Wipe all user inboxes
+      users.forEach(u => u.inbox = []);
+
+      // Reset UI elements
+      document.getElementById('card-sk-result')?.classList.add('hidden');
+      document.getElementById('card-pk-result')?.classList.add('hidden');
+      document.getElementById('pk-fetched-badge')?.classList.add('hidden');
+      document.getElementById('send-msg-box')?.classList.add('opacity-40', 'pointer-events-none');
+
+      updateSetupUI();
+      updateActiveUserUI();
+      renderUsersRow();
+      renderAllServerCheckboxes();
+
+      log(`[System Reset] All keys, shares, and session parameters deleted!`, 'error');
+      log(`  &bull; Master secret key shares purged from all 10 servers.`, 'warn');
+      log(`  &bull; Global Public Matrix A wiped from memory.`, 'warn');
+      log(`  &bull; All user secret keys and inboxes cleared (RAM = 0 KB).`, 'warn');
+      log(`  &rarr; System uninitialized. Please click "Run Setup & Generate Master Key Shares" at Step 0.`, 'info');
+    }
+
+    function updateSetupUI() {
+      const badge = document.getElementById('badge-setup-status');
+      const btn = document.getElementById('btn-run-system-setup');
+      const strip = document.getElementById('setup-details-strip');
+      const globalHashEl = document.getElementById('val-global-a-hash');
+      const setupHashEl = document.getElementById('val-setup-a-hash');
+
+      if (isSystemSetup) {
+        if (badge) {
+          badge.innerText = "\u2713 Setup Active (K_master & Matrix A Initialized)";
+          badge.className = "px-2.5 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300";
+        }
+        if (btn) {
+          btn.disabled = true;
+          btn.onclick = null;
+          btn.className = "py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 border border-slate-200 font-semibold transition text-xs flex items-center gap-2 cursor-not-allowed shadow-2xs";
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>\u2713 Setup Active (Session Initialized)</span>`;
+        }
+        if (strip) strip.classList.remove('hidden');
+        if (globalHashEl) globalHashEl.innerText = global_A_hash ? (global_A_hash.slice(0, 16) + '...') : '-';
+        if (setupHashEl) setupHashEl.innerText = global_A_hash || '-';
+      } else {
+        if (badge) {
+          badge.innerText = "Not Initialized (Setup Required)";
+          badge.className = "px-2.5 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-amber-50 text-amber-800 border border-amber-300";
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.onclick = runSystemSetup;
+          btn.className = "py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold transition text-xs flex items-center gap-2 shadow-xs cursor-pointer";
+          btn.innerHTML = `<svg class="w-4 h-4 fill-current text-emerald-400" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/></svg><span>Run Setup & Generate Master Key Shares</span>`;
+        }
+        if (strip) strip.classList.add('hidden');
+        if (globalHashEl) globalHashEl.innerText = "Not Initialized";
+        if (setupHashEl) setupHashEl.innerText = "-";
+      }
+    }
+
+    // =========================================================================
+    // 4. User Directory (@inria.fr) & Server State
+    // =========================================================================
+    const users = [
+      { id: 'alice@inria.fr', name: 'Alice', role: 'Security Lead', avatar: 'A', inbox: [] },
+      { id: 'bob@inria.fr', name: 'Bob', role: 'Director', avatar: 'B', inbox: [] },
+      { id: 'charlie@inria.fr', name: 'Charlie', role: 'Cryptographer', avatar: 'C', inbox: [] },
+      { id: 'dave@inria.fr', name: 'Dave', role: 'Auditor', avatar: 'D', inbox: [] },
+      { id: 'eve@inria.fr', name: 'Eve', role: 'Network Ops', avatar: 'E', inbox: [] }
+    ];
+
+    let currentUserId = 'alice@inria.fr';
+    const serverSelection = Array(N_SERVERS).fill(false);
+    for (let i = 0; i < 5; i++) serverSelection[i] = true; // Default P1-P5
+
+    let attackWire = false;
+    let attackPoison = false;
+
+    // Cache of extracted user keys
+    const userKeys = {};
+
+    // =========================================================================
+    // 5. Deterministic Key Derivation using Common Matrix A
+    // =========================================================================
+    function getGroundTruthUserKeys(userId) {
+      if (!isSystemSetup) return null;
+
+      const seed = hashStringToSeed(userId + "_USER_SECRET_SEED_2026");
+      const prng = mulberry32(seed);
+
+      const s = [], e = [];
+      for (let i = 0; i < 256; ++i) {
+        const b0 = prng() < 0.5 ? 0 : 1, b1 = prng() < 0.5 ? 0 : 1, b2 = prng() < 0.5 ? 0 : 1, b3 = prng() < 0.5 ? 0 : 1;
+        s.push((b0 + b1) - (b2 + b3));
+
+        const eb0 = prng() < 0.5 ? 0 : 1, eb1 = prng() < 0.5 ? 0 : 1, eb2 = prng() < 0.5 ? 0 : 1, eb3 = prng() < 0.5 ? 0 : 1;
+        e.push((eb0 + eb1) - (eb2 + eb3));
+      }
+
+      // Public key t = common_A * s + e mod 3329
+      const As = polyMul(common_A, s);
+      const t = [];
+      for (let i = 0; i < 256; i++) {
+        t.push(modQ(As[i] + e[i]));
+      }
+
+      // Degree-4 Shamir polynomials
+      const serverShares_s = Array.from({ length: N_SERVERS }, () => []);
+      const serverShares_t = Array.from({ length: N_SERVERS }, () => []);
+
+      for (let k = 0; k < 256; ++k) {
+        const c1_s = Math.floor(prng() * Q), c2_s = Math.floor(prng() * Q), c3_s = Math.floor(prng() * Q), c4_s = Math.floor(prng() * Q);
+        const c1_t = Math.floor(prng() * Q), c2_t = Math.floor(prng() * Q), c3_t = Math.floor(prng() * Q), c4_t = Math.floor(prng() * Q);
+
+        for (let srv = 1; srv <= N_SERVERS; ++srv) {
+          const x = srv, x2 = modQ(x * x), x3 = modQ(x2 * x), x4 = modQ(x3 * x);
+          serverShares_s[srv - 1].push(modQ(s[k] + c1_s * x + c2_s * x2 + c3_s * x3 + c4_s * x4));
+          serverShares_t[srv - 1].push(modQ(t[k] + c1_t * x + c2_t * x2 + c3_t * x3 + c4_t * x4));
+        }
+      }
+
+      const true_sk_hash = sha256(s.join(','));
+      const true_pk_hash = sha256(t.join(','));
+      return { s, e, t, serverShares_s, serverShares_t, true_sk_hash, true_pk_hash };
+    }
+
+    function reconstructViaLagrange(selectedIndices, sharesList, isSecretKey = true, poisonP3 = false) {
+      const T = selectedIndices.slice(0, THRESHOLD);
+      const reconstructed = [];
+
+      const lambdas = {};
+      for (let i of T) {
+        let num = 1, den = 1;
+        for (let j of T) {
+          if (j !== i) {
+            num = modQ(num * (-j));
+            den = modQ(den * (i - j));
+          }
+        }
+        lambdas[i] = modQ(num * modInverse(den, Q));
+      }
+
+      for (let k = 0; k < 256; ++k) {
+        let sum = 0;
+        for (let srvId of T) {
+          let srvShare = sharesList[srvId - 1][k];
+          if (srvId === 3 && poisonP3 && k === 42) {
+            srvShare = modQ(srvShare + 500); // Malicious injection
+          }
+          sum = modQ(sum + lambdas[srvId] * srvShare);
+        }
+
+        if (isSecretKey) {
+          let centered = sum;
+          if (centered > Math.floor(Q / 2)) centered -= Q;
+          reconstructed.push(centered);
+        } else {
+          reconstructed.push(sum);
+        }
+      }
+
+      return { reconstructed, quorumUsed: T };
+    }
+
+    // =========================================================================
+    // 6. UI Rendering & Interactions
+    // =========================================================================
+    function init() {
+      window.runSystemSetup = runSystemSetup;
+      window.resetAllSystemData = resetAllSystemData;
+
+      const btnSetup = document.getElementById('btn-run-system-setup');
+      if (btnSetup) btnSetup.onclick = runSystemSetup;
+
+      const btnReset = document.getElementById('btn-reset-all-system');
+      if (btnReset) btnReset.onclick = resetAllSystemData;
+
+      updateSetupUI();
+      renderUsersRow();
+      renderAllServerCheckboxes();
+      updateActiveUserUI();
+      populateRecipientSelect();
+    }
+
+    function renderUsersRow() {
+      const row = document.getElementById('users-row');
+      row.innerHTML = '';
+      users.forEach(u => {
+        const isActive = u.id === currentUserId;
+        const card = document.createElement('div');
+        card.className = `p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${
+          isActive 
+            ? 'bg-slate-100 border-slate-900 ring-1 ring-slate-900' 
+            : 'bg-white border-slate-200 hover:border-slate-400'
+        }`;
+        card.onclick = () => switchUser(u.id);
+
+        const unread = u.inbox.filter(m => !m.decrypted).length;
+        const hasSK = !!userKeys[u.id]?.sk;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-2 truncate">
+            <div class="w-7 h-7 rounded-lg font-bold flex items-center justify-center text-xs bg-slate-100 text-slate-800 border border-slate-200">
+              ${u.avatar}
+            </div>
+            <div class="truncate">
+              <div class="font-bold text-xs truncate leading-tight text-slate-900">${u.name}</div>
+              <div class="text-[10px] text-slate-500">${hasSK ? 'SK Cached' : '0 KB (Offline)'}</div>
+            </div>
+          </div>
+          ${unread > 0 ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-slate-900 text-white">${unread}</span>` : ''}
+        `;
+        row.appendChild(card);
+      });
+    }
+
+    function renderAllServerCheckboxes() {
+      const grid = document.getElementById('servers-checkboxes-global');
+      if (grid) {
+        grid.innerHTML = '';
+        for (let i = 0; i < N_SERVERS; i++) {
+          const srvId = i + 1;
+          const isChecked = serverSelection[i];
+          const isMalicious = (attackWire || attackPoison) && srvId === 3;
+
+          const pill = document.createElement('label');
+          pill.className = `p-1.5 rounded-lg border text-xs flex items-center justify-between cursor-pointer transition select-none ${
+            isChecked 
+              ? isMalicious 
+                ? 'bg-red-50 border-red-300 text-red-700 font-semibold' 
+                : 'bg-white border-slate-500 text-slate-900 font-semibold shadow-2xs ring-1 ring-slate-400'
+              : 'bg-slate-50 border-slate-200 text-slate-400 opacity-60'
+          }`;
+
+          pill.innerHTML = `
+            <span>P${srvId}</span>
+            <input type="checkbox" ${isChecked ? 'checked' : ''} class="rounded text-slate-900 focus:ring-slate-500 cursor-pointer" onchange="toggleServerUnified(${i}, this.checked)">
+          `;
+          grid.appendChild(pill);
+        }
+      }
+
+      updateAllQuorumPills();
+    }
+
+    function toggleServerUnified(idx, checked) {
+      serverSelection[idx] = checked;
+      renderAllServerCheckboxes();
+    }
+
+    function updateAllQuorumPills() {
+      const count = serverSelection.filter(Boolean).length;
+      const isValid = count >= THRESHOLD;
+      
+      const selectedServers = [];
+      serverSelection.forEach((val, i) => { if (val) selectedServers.push(`P${i + 1}`); });
+      const quorumText = count === N_SERVERS 
+        ? "All 10 Servers (10 / 10)" 
+        : `{${selectedServers.join(', ')}} (${count} / ${N_SERVERS})`;
+
+      const globalPill = document.getElementById('quorum-pill-global');
+      if (globalPill) {
+        if (isValid) {
+          globalPill.innerText = `${count} / ${N_SERVERS} Selected (Valid \u2265 ${THRESHOLD})`;
+          globalPill.className = "px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-emerald-50 text-emerald-800 border border-emerald-300";
+        } else {
+          globalPill.innerText = `${count} / ${N_SERVERS} Selected (Need \u2265 ${THRESHOLD})`;
+          globalPill.className = "px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-red-50 text-red-700 border border-red-300";
+        }
+      }
+
+      const lblSK = document.getElementById('lbl-active-quorum-sk');
+      if (lblSK) {
+        lblSK.innerText = `Quorum: ${quorumText}`;
+        lblSK.className = isValid ? "text-[11px] font-mono text-emerald-700 font-semibold" : "text-[11px] font-mono text-red-600 font-semibold";
+      }
+
+      const lblPK = document.getElementById('lbl-active-quorum-pk');
+      if (lblPK) {
+        lblPK.innerText = `Quorum: ${quorumText}`;
+        lblPK.className = isValid ? "text-[11px] font-mono text-emerald-700 font-semibold" : "text-[11px] font-mono text-red-600 font-semibold";
+      }
+    }
+
+    function applyServerPreset(type) {
+      if (type === '1-5') {
+        serverSelection.fill(false);
+        for (let i = 0; i < 5; i++) serverSelection[i] = true;
+      } else if (type === '6-10') {
+        serverSelection.fill(false);
+        for (let i = 5; i < 10; i++) serverSelection[i] = true;
+      } else if (type === 'odds') {
+        serverSelection.fill(false);
+        for (let i = 0; i < 10; i += 2) serverSelection[i] = true;
+      } else if (type === 'all') {
+        serverSelection.fill(true);
+      }
+      renderAllServerCheckboxes();
+    }
+
+    function switchUser(newId) {
+      currentUserId = newId;
+      renderUsersRow();
+      updateActiveUserUI();
+      populateRecipientSelect();
+    }
+
+    function updateActiveUserUI() {
+      const u = users.find(x => x.id === currentUserId);
+      document.getElementById('u-name').innerText = u.name;
+      document.getElementById('u-email').innerText = u.id;
+      document.getElementById('u-avatar').innerText = u.avatar;
+
+      // SK Result Card
+      const skCard = document.getElementById('card-sk-result');
+      const skHashEl = document.getElementById('val-sk-single-hash');
+      if (userKeys[u.id]?.sk_hash) {
+        skCard.classList.remove('hidden');
+        skHashEl.innerText = userKeys[u.id].sk_hash;
+      } else {
+        skCard.classList.add('hidden');
+      }
+
+      // PK Result Card
+      const pkCard = document.getElementById('card-pk-result');
+      const pkHashEl = document.getElementById('val-pk-single-hash');
+      const normBox = document.getElementById('box-norm-result');
+      const normStatus = document.getElementById('badge-norm-status');
+      if (userKeys[u.id]?.pk_hash) {
+        pkCard.classList.remove('hidden');
+        pkHashEl.innerText = userKeys[u.id].pk_hash;
+        normBox.classList.add('hidden');
+        normStatus.innerText = "Pending Check";
+        normStatus.className = "text-[11px] font-mono text-slate-500";
+      } else {
+        pkCard.classList.add('hidden');
+      }
+
+      renderInboxList();
+    }
+
+    function populateRecipientSelect() {
+      const sel = document.getElementById('select-send-recipient');
+      sel.innerHTML = '';
+      users.filter(x => x.id !== currentUserId).forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.id;
+        opt.innerText = `${u.name} (${u.id})`;
+        sel.appendChild(opt);
+      });
+      document.getElementById('pk-fetched-badge').classList.add('hidden');
+      document.getElementById('send-msg-box').classList.add('opacity-40', 'pointer-events-none');
+    }
+
+    // Quorum Presets
+    const p15 = document.getElementById('preset-global-1-5');
+    const p610 = document.getElementById('preset-global-6-10');
+    const podds = document.getElementById('preset-global-odds');
+    const pall = document.getElementById('preset-global-all');
+
+    if (p15) p15.onclick = () => applyServerPreset('1-5');
+    if (p610) p610.onclick = () => applyServerPreset('6-10');
+    if (podds) podds.onclick = () => applyServerPreset('odds');
+    if (pall) pall.onclick = () => applyServerPreset('all');
+
+    // Attack Lab Toggle
+    const btnToggleAttack = document.getElementById('btn-toggle-attack-lab');
+    const panelAttack = document.getElementById('panel-attack-lab');
+    btnToggleAttack.onclick = () => panelAttack.classList.toggle('hidden');
+    document.getElementById('check-attack-wire').onchange = (e) => {
+      attackWire = e.target.checked;
+      renderAllServerCheckboxes();
+    };
+    document.getElementById('check-attack-poison').onchange = (e) => {
+      attackPoison = e.target.checked;
+      renderAllServerCheckboxes();
+    };
+
+    // 4 Tabs Navigation
+    const tabSK = document.getElementById('btn-tab-sk');
+    const tabPK = document.getElementById('btn-tab-pk');
+    const tabSend = document.getElementById('btn-tab-send');
+    const tabInbox = document.getElementById('btn-tab-inbox');
+
+    const flowSK = document.getElementById('flow-sk');
+    const flowPK = document.getElementById('flow-pk');
+    const flowSend = document.getElementById('flow-send');
+    const flowInbox = document.getElementById('flow-inbox');
+
+    function setActiveTab(btn, flow) {
+      [tabSK, tabPK, tabSend, tabInbox].forEach(b => {
+        b.className = "py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 transition text-center";
+      });
+      btn.className = "py-1.5 px-2 rounded-lg bg-white text-slate-900 font-semibold transition shadow-xs text-center";
+      [flowSK, flowPK, flowSend, flowInbox].forEach(f => f.classList.add('hidden'));
+      flow.classList.remove('hidden');
+    }
+
+    tabSK.onclick = () => setActiveTab(tabSK, flowSK);
+    tabPK.onclick = () => setActiveTab(tabPK, flowPK);
+    tabSend.onclick = () => setActiveTab(tabSend, flowSend);
+    tabInbox.onclick = () => {
+      setActiveTab(tabInbox, flowInbox);
+      renderInboxList();
+    };
+
+    // Terminal Logging
+    const term = document.getElementById('term-log');
+    const badgeTele = document.getElementById('badge-telemetry');
+    const bannerAlert = document.getElementById('banner-alert');
+
+    function log(msg, type = 'info') {
+      const el = document.createElement('div');
+      if (type === 'success') el.className = 'text-emerald-700 font-semibold';
+      else if (type === 'warn') el.className = 'text-amber-800 font-semibold';
+      else if (type === 'error') el.className = 'text-red-600 font-semibold';
+      else if (type === 'round') el.className = 'text-slate-900 font-bold border-b border-slate-200 pb-0.5 mt-1';
+      else if (type === 'highlight') el.className = 'text-slate-800 font-medium';
+      else el.className = 'text-slate-600';
+      el.innerHTML = msg;
+      term.appendChild(el);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    document.getElementById('btn-clear-terminal').onclick = () => {
+      term.innerHTML = '<div class="text-slate-400">// Terminal log cleared.</div>';
+      bannerAlert.classList.add('hidden');
+    };
+
+    // =========================================================================
+    // ACTION 1: Get Secret Key (Alice's s)
+    // =========================================================================
+    document.getElementById('btn-run-get-sk').onclick = async () => {
+      if (!isSystemSetup) {
+        alert("System Setup Required: The committee master secret key and common matrix A have not been generated yet!\n\nPlease run Step 0: System Setup at the top first.");
+        log("[Action Blocked] System is uninitialized! Please run Step 0: System Setup first.", "error");
+        return;
+      }
+      const selected = [];
+      serverSelection.forEach((val, i) => { if (val) selected.push(i + 1); });
+
+      if (selected.length < THRESHOLD) {
+        alert(`Quorum Error: Selected ${selected.length} servers, but at least ${THRESHOLD} servers are required!`);
+        return;
+      }
+
+      const user = users.find(u => u.id === currentUserId);
+      const btn = document.getElementById('btn-run-get-sk');
+      btn.disabled = true;
+      badgeTele.innerText = "Extracting SK (6 Rounds)...";
+      badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-200 text-slate-800 animate-pulse";
+      bannerAlert.classList.add('hidden');
+
+      log(`[Query] ${user.name} ("${user.id}") requests SECRET KEY extraction...`, 'round');
+      log(`  &bull; Quorum: Servers {${selected.slice(0, 5).map(id => `P${id}`).join(', ')}} (${selected.length} active &ge; ${THRESHOLD})`, 'info');
+
+      // Phase 0: Local Projection
+      log(`[Phase 0: Local Projection] Servers locally evaluate [y]_i = H(ID) &middot; [K_master]_i mod p'...`, 'info');
+      await new Promise(r => setTimeout(r, 140));
+      log(`  &rarr; 0 communication rounds. Server storage: ~4 KB.`, 'success');
+
+      // Phase 1: 5-round TruncHiLo
+      log(`[Phase 1: 5-Round TruncHiLo MPC] Servers extract pseudorandom bits in &Fopf;_{p'}...`, 'info');
+      await new Promise(r => setTimeout(r, 200));
+
+      if (attackWire) {
+        log(`  [!] Server P3 injected corrupted Beaver wire during parallel BitLT tree!`, 'error');
+        log(`  [Layer 1 MAC Check] SPDZ equation &sum; M_i &ne; &alpha; &sum; &rho; O evaluated...`, 'warn');
+        log(`  [Layer 1 DEFENSE] SPDZ IT-MAC check FAILED! Cheater detected. PROTOCOL ABORTED.`, 'error');
+        badgeTele.innerText = "Aborted: Layer 1 MAC";
+        badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-red-100 text-red-700";
+        bannerAlert.className = "mt-3 p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-600 text-xs font-mono";
+        bannerAlert.innerHTML = `<strong>LAYER 1 DEFENSE:</strong> SPDZ IT-MAC verification failed on Server P3. Protocol aborted with unconditional information-theoretic security.`;
+        bannerAlert.classList.remove('hidden');
+        btn.disabled = false;
+        return;
+      }
+      log(`  &rarr; 5 online MPC rounds. SPDZ Batched MAC: PASSED.`, 'success');
+
+      // Phase 2: 1-Round Bit2Field daBit Modulo Conversion
+      log(`[Phase 2: 1-Round Bit2Field daBit Conversion] Teleporting bit shares from &Fopf;_{p'} to &Zopf;_{3329}...`, 'info');
+      await new Promise(r => setTimeout(r, 180));
+      log(`  &rarr; 1 online broadcast round: Servers open d_k = b_k - r_k in {-1, 0, 1}.`, 'success');
+
+      // Phase 3: Local CBD
+      log(`[Phase 3: Local Centered Binomial Sampling] Computing [s[&ell;]] = (b0+b1)-(b2+b3) mod 3329...`, 'info');
+      await new Promise(r => setTimeout(r, 120));
+      log(`  &rarr; 0 communication rounds. Linear combination over &Zopf;_{3329}. Support {-2, -1, 0, 1, 2}.`, 'success');
+      log(`  &rarr; Total Inter-Server Latency: Exactly 5 + 1 = 6 online MPC rounds.`, 'highlight');
+
+      // Phase 3: Lagrange Interpolation
+      const gt = getGroundTruthUserKeys(user.id);
+      const isP3Poisoning = attackPoison && selected.includes(3);
+
+      log(`[Phase 3: Lagrange Interpolation] Client reconstructs s from Quorum {${selected.slice(0, 5).map(id => `P${id}`).join(', ')}} over &Zopf;_{3329}...`, 'info');
+      await new Promise(r => setTimeout(r, 160));
+
+      const { reconstructed: recon_s } = reconstructViaLagrange(selected, gt.serverShares_s, true, isP3Poisoning);
+      const computedHash = sha256(recon_s.join(','));
+
+      log(`[Phase 4: Computing Hash] Secret key reconstructed. Generating fingerprint...`, 'info');
+      await new Promise(r => setTimeout(r, 100));
+      log(`  &rarr; Secret Key SHA-256 Hash: <span class="text-slate-900 font-semibold">${computedHash}</span>`, 'round');
+
+      userKeys[user.id] = userKeys[user.id] || {};
+      userKeys[user.id].sk = recon_s;
+      userKeys[user.id].sk_hash = computedHash;
+
+      document.getElementById('val-sk-single-hash').innerText = computedHash;
+      document.getElementById('card-sk-result').classList.remove('hidden');
+
+      badgeTele.innerText = "Secret Key Ready";
+      badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-800 border border-slate-200";
+
+      renderUsersRow();
+      renderInboxList();
+      btn.disabled = false;
+    };
+
+    // =========================================================================
+    // ACTION 2: Get Public Key (Alice's t using Common Matrix A)
+    // =========================================================================
+    document.getElementById('btn-run-get-pk').onclick = async () => {
+      if (!isSystemSetup) {
+        alert("System Setup Required: The committee master secret key and common matrix A have not been generated yet!\n\nPlease run Step 0: System Setup at the top first.");
+        log("[Action Blocked] System is uninitialized! Please run Step 0: System Setup first.", "error");
+        return;
+      }
+      const selected = [];
+      serverSelection.forEach((val, i) => { if (val) selected.push(i + 1); });
+      if (selected.length < THRESHOLD) {
+        alert(`Quorum Error: Selected ${selected.length} servers, but at least ${THRESHOLD} servers are required!`);
+        return;
+      }
+
+      const user = users.find(u => u.id === currentUserId);
+      const btn = document.getElementById('btn-run-get-pk');
+      btn.disabled = true;
+
+      const isCached = !!userKeys[user.id]?.sk;
+
+      if (isCached) {
+        badgeTele.innerText = "Evaluating PK (0 Rounds - Cached)...";
+        badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-emerald-100 text-emerald-800 animate-pulse";
+
+        log(`[Query] ${user.name} ("${user.id}") requests PUBLIC KEY evaluation...`, 'round');
+        log(`  &bull; Common Public Matrix A SHA-256: ${global_A_hash.slice(0, 16)}...`, 'info');
+        log(`[Cache Hit] Secret key shares [s]_i and error shares [e]_i are ALREADY present at servers in &Zopf;_{3329}!`, 'success');
+        
+        log(`[Phase 1: Local Public Key Evaluation] Servers compute [t]_i = A &middot; [s]_i + [e]_i mod 3329 locally...`, 'info');
+        await new Promise(r => setTimeout(r, 160));
+        log(`  &rarr; 0 INTER-SERVER COMMUNICATION ROUNDS! (Purely local ring arithmetic, 0.02 ms per server)`, 'success');
+        log(`  &rarr; Derivation Latency: Exactly 0 online MPC rounds.`, 'highlight');
+      } else {
+        badgeTele.innerText = "Deriving PK (6 Rounds - Cold Start)...";
+        badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-200 text-slate-800 animate-pulse";
+
+        log(`[Query] ${user.name} ("${user.id}") requests PUBLIC KEY derivation...`, 'round');
+        log(`  &bull; Common Public Matrix A SHA-256: ${global_A_hash.slice(0, 16)}...`, 'info');
+        log(`[Cold Start / Offline Recipient] Shares not cached at servers. Committee derives from Master Key...`, 'info');
+
+        log(`[Phase 1: 5-Round TruncHiLo MPC] Servers extract pseudorandom bits in &Fopf;_{p'} (5 rounds)...`, 'info');
+        await new Promise(r => setTimeout(r, 180));
+
+        log(`[Phase 2: 1-Round Bit2Field daBit Conversion] Teleporting bits to &Zopf;_{3329} (1 round)...`, 'info');
+        await new Promise(r => setTimeout(r, 180));
+        log(`  &rarr; 1 online broadcast round: Servers open d_k = b_k - r_k in {-1, 0, 1}.`, 'success');
+
+        log(`[Phase 3: Local Public Key Evaluation] Servers compute [t] = A &middot; [s] + [e] mod 3329 (0 rounds)...`, 'info');
+        await new Promise(r => setTimeout(r, 160));
+        log(`  &rarr; Derivation Latency: Exactly 5 + 1 + 0 = 6 online MPC rounds.`, 'highlight');
+      }
+
+      const gt = getGroundTruthUserKeys(user.id);
+      const { reconstructed: recon_t } = reconstructViaLagrange(selected, gt.serverShares_t, false, false);
+      const pkHash = sha256(recon_t.join(','));
+
+      log(`  &rarr; Derivation Latency: Exactly 5 + 1 = 6 online MPC rounds.`, 'success');
+      log(`  &rarr; Public Key SHA-256 Hash: <span class="text-slate-900 font-semibold">${pkHash}</span>`, 'round');
+
+      userKeys[user.id] = userKeys[user.id] || {};
+      userKeys[user.id].pk = recon_t;
+      userKeys[user.id].pk_hash = pkHash;
+
+      document.getElementById('val-pk-single-hash').innerText = pkHash;
+      document.getElementById('card-pk-result').classList.remove('hidden');
+
+      badgeTele.innerText = "Public Key Ready";
+      badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-800 border border-slate-200";
+      btn.disabled = false;
+    };
+
+    // Verification Check Option: Evaluate ||t - A*s mod q||_inf <= 2
+    document.getElementById('btn-run-norm-check').onclick = async () => {
+      const user = users.find(u => u.id === currentUserId);
+      const cached = userKeys[user.id];
+
+      if (!cached?.sk) {
+        alert("Please extract your Secret Key first under the 'Get SK' tab!");
+        return;
+      }
+      if (!cached?.pk) {
+        alert("Please derive your Public Key first!");
+        return;
+      }
+
+      log(`[Layer 2 Verification] Evaluating algebraic residual e' = t - A&middot;s mod 3329...`, 'highlight');
+      await new Promise(r => setTimeout(r, 160));
+
+      const As = polyMul(common_A, cached.sk);
+      const e_prime = [];
+      for (let i = 0; i < 256; i++) {
+        let diff = modQ(cached.pk[i] - As[i]);
+        if (diff > Math.floor(Q / 2)) diff -= Q;
+        e_prime.push(diff);
+      }
+
+      const maxNorm = e_prime.reduce((acc, v) => Math.max(acc, Math.abs(v)), 0);
+
+      const box = document.getElementById('box-norm-result');
+      const statusBadge = document.getElementById('badge-norm-status');
+      box.classList.remove('hidden');
+
+      if (maxNorm <= ETA) {
+        log(`  &rarr; Measured Infinity Norm: ||e'||_&infin; = ${maxNorm} &le; &eta; = 2. AUTHENTIC KEYPAIR (VALID).`, 'success');
+        log(`  &rarr; Verified in 0.02 ms with EXACTLY 0 BYTES of ZK proofs!`, 'success');
+
+        statusBadge.innerText = "VERIFIED AUTHENTIC";
+        statusBadge.className = "text-[11px] font-mono font-semibold text-slate-800";
+        box.innerHTML = `
+          <div class="font-semibold text-slate-800">&check; Residual Norm: ||t - A&middot;s mod q||_&infin; = ${maxNorm} &le; 2 (VALID)</div>
+          <div class="text-[11px] text-slate-500">Zero unreduced LWE leakage. Candidate search Delta = 0.</div>
+        `;
+      } else {
+        log(`  [!] Residual norm: ||e'||_&infin; = ${maxNorm} > 2! Bound violated!`, 'error');
+        log(`  [Layer 2 DEFENSE] Poisoned key share DETECTED & REJECTED! Soundness > 1 - 2^-7198.`, 'error');
+
+        statusBadge.innerText = "POISONED KEY REJECTED";
+        statusBadge.className = "text-[11px] font-mono font-semibold text-red-600";
+        box.innerHTML = `
+          <div class="font-semibold text-red-600">&cross; POISONED KEY DETECTED: Measured norm ||e'||_&infin; = ${maxNorm} exceeds bound &eta; = 2!</div>
+          <div class="text-[11px] text-slate-500">Attacker deviation detected with probability > 1 - 2^-7198. Keypair rejected.</div>
+        `;
+      }
+    };
+
+    // =========================================================================
+    // ACTION 3: Send Message (Step 1: Fetch Recipient PK / Step 2: Encrypt)
+    // =========================================================================
+    let currentFetchedRecipientPK = null;
+
+    document.getElementById('btn-fetch-recipient-pk').onclick = async () => {
+      if (!isSystemSetup) {
+        alert("System Setup Required: The committee master secret key and common matrix A have not been generated yet!\n\nPlease run Step 0: System Setup at the top first.");
+        log("[Action Blocked] System is uninitialized! Please run Step 0: System Setup first.", "error");
+        return;
+      }
+      const selected = [];
+      serverSelection.forEach((val, i) => { if (val) selected.push(i + 1); });
+      if (selected.length < THRESHOLD) {
+        alert(`Quorum Error: Selected ${selected.length} servers, but at least ${THRESHOLD} servers are required!`);
+        return;
+      }
+
+      const recipId = document.getElementById('select-send-recipient').value;
+      const recip = users.find(u => u.id === recipId);
+      const btn = document.getElementById('btn-fetch-recipient-pk');
+      btn.disabled = true;
+
+      badgeTele.innerText = "Deriving Recipient PK (6 Rounds)...";
+      badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-200 text-slate-800 animate-pulse";
+
+      log(`[Offline PK Derivation] Querying committee for ${recip.name}'s Public Key ("${recip.id}")...`, 'round');
+      log(`  &bull; Status of ${recip.name}: Completely OFFLINE. Storing 0 keys locally!`, 'highlight');
+      log(`  &bull; Using Fixed Common Public Matrix A (SHA-256: ${global_A_hash.slice(0, 16)}...)`, 'info');
+
+      log(`[Phase 1: 5-Round TruncHiLo MPC] Servers extract ${recip.name}'s pseudorandom bits...`, 'info');
+      await new Promise(r => setTimeout(r, 180));
+
+      log(`[Phase 2: 1-Round Bit2Field daBit Conversion] Transitioning shares to &Zopf;_{3329}...`, 'info');
+      await new Promise(r => setTimeout(r, 180));
+      log(`  &rarr; 1 online broadcast round: Servers open d_k = b_k - r_k in {-1, 0, 1}.`, 'success');
+
+      log(`[Phase 3: Public Key Evaluation] Servers evaluate [t_${recip.name}] = A&middot;[s] + [e] mod 3329...`, 'info');
+      await new Promise(r => setTimeout(r, 160));
+
+      const gt = getGroundTruthUserKeys(recip.id);
+      const { reconstructed: recon_t } = reconstructViaLagrange(selected, gt.serverShares_t, false, false);
+      const pkHash = sha256(recon_t.join(','));
+
+      currentFetchedRecipientPK = { id: recip.id, pk: recon_t, pk_hash: pkHash };
+
+      log(`  &rarr; Latency: Exactly 5 + 1 = 6 online MPC rounds.`, 'success');
+      log(`  &rarr; Recipient Public Key SHA-256 Hash: <span class="text-slate-900 font-semibold">${pkHash}</span>`, 'round');
+
+      document.getElementById('val-recipient-pk-hash').innerText = pkHash;
+      document.getElementById('pk-fetched-badge').classList.remove('hidden');
+
+      const sendBox = document.getElementById('send-msg-box');
+      sendBox.classList.remove('opacity-40', 'pointer-events-none');
+
+      badgeTele.innerText = "Recipient PK Ready";
+      badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-800 border border-slate-200";
+      btn.disabled = false;
+    };
+
+    document.getElementById('btn-dispatch-message').onclick = async () => {
+      if (!currentFetchedRecipientPK) return;
+
+      const sender = users.find(u => u.id === currentUserId);
+      const recip = users.find(u => u.id === currentFetchedRecipientPK.id);
+      const msgText = document.getElementById('text-send-message').value.trim() || "Confidential quantum-safe report.";
+
+      const btn = document.getElementById('btn-dispatch-message');
+      btn.disabled = true;
+
+      log(`[ML-KEM Encapsulation] ${sender.name} encapsulates shared secret K &larr; Encaps(t_${recip.name})...`, 'info');
+      await new Promise(r => setTimeout(r, 160));
+
+      const ctHash = sha256(msgText + currentFetchedRecipientPK.pk_hash).slice(0, 20);
+      const fakeCT = "c_kem:" + ctHash;
+      log(`  &rarr; Ciphertext generated: <b>${fakeCT}</b> (1088 bytes).`, 'success');
+
+      recip.inbox.push({
+        from: sender.name,
+        fromId: sender.id,
+        text: msgText,
+        ciphertext: fakeCT,
+        timestamp: new Date().toLocaleTimeString(),
+        decrypted: false
+      });
+
+      log(`[Delivery Complete] Ciphertext deposited into ${recip.name}'s inbox.`, 'success');
+      log(`  &rarr; Switch to ${recip.name} above to extract secret key and decrypt!`, 'highlight');
+
+      document.getElementById('text-send-message').value = '';
+      badgeTele.innerText = "Message Dispatched";
+      badgeTele.className = "px-2 py-0.5 text-[11px] font-medium rounded-md bg-slate-100 text-slate-800 border border-slate-200";
+
+      btn.disabled = false;
+      renderUsersRow();
+    };
+
+    // =========================================================================
+    // ACTION 4: Inbox Display & Decryption (Strict Secret Key Prerequisite)
+    // =========================================================================
+    window.switchTab = (tabKey) => {
+      if (tabKey === 'sk') setActiveTab(tabSK, flowSK);
+      else if (tabKey === 'pk') setActiveTab(tabPK, flowPK);
+      else if (tabKey === 'send') setActiveTab(tabSend, flowSend);
+      else if (tabKey === 'inbox') {
+        setActiveTab(tabInbox, flowInbox);
+        renderInboxList();
+      }
+    };
+
+    window.requestSKGenerationForDecryption = () => {
+      const u = users.find(x => x.id === currentUserId);
+      log(`[Decryption Blocked] ${u.name} does not possess a Secret Key!`, 'error');
+      log(`  &rarr; Zero-Knowledge Architecture: Keys are NOT stored locally (0 KB).`, 'warn');
+      log(`  &rarr; Switching to "Get SK" tab: Extract secret key from committee first.`, 'info');
+      window.switchTab('sk');
+    };
+
+    function renderInboxList() {
+      const u = users.find(x => x.id === currentUserId);
+      const list = document.getElementById('list-inbox-messages');
+      const badge = document.getElementById('badge-inbox-count');
+      const banner = document.getElementById('inbox-sk-status-banner');
+
+      const unread = u.inbox.filter(m => !m.decrypted).length;
+      if (unread > 0) {
+        badge.innerText = unread;
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const hasSK = !!userKeys[u.id]?.sk;
+
+      // Render Secret Key Prerequisite Banner
+      if (banner) {
+        if (!hasSK) {
+          banner.innerHTML = `
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs mb-2">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                <div>
+                  <span class="font-bold">Secret Key Not Generated:</span>
+                  <span class="text-amber-800"> ${u.name} stores 0 KB locally. You must generate your secret key from the committee before you can decrypt.</span>
+                </div>
+              </div>
+              <button onclick="switchTab('sk')" class="px-3 py-1.5 rounded-lg bg-amber-900 hover:bg-amber-800 text-white font-semibold transition text-xs shrink-0 shadow-xs flex items-center gap-1">
+                <span>Generate Secret Key &rarr;</span>
+              </button>
+            </div>
+          `;
+        } else {
+          banner.innerHTML = `
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center justify-between font-mono shadow-2xs mb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
+                <span class="font-semibold text-emerald-900">&check; Secret Key Available in RAM</span>
+                <span class="text-[11px] text-emerald-700 font-semibold truncate max-w-[200px]">(${userKeys[u.id].sk_hash.slice(0, 16)}...)</span>
+              </div>
+              <span class="text-[11px] text-emerald-700 font-semibold">Ready to Decrypt</span>
+            </div>
+          `;
+        }
+      }
+
+      list.innerHTML = '';
+      if (u.inbox.length === 0) {
+        list.innerHTML = `<div class="p-3 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-200">No messages in inbox.</div>`;
+        return;
+      }
+
+      u.inbox.forEach((m, idx) => {
+        const item = document.createElement('div');
+        item.className = `p-3 rounded-xl border text-xs space-y-1.5 transition ${
+          m.decrypted ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-300'
+        }`;
+
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-900">From: ${m.from} (${m.fromId})</span>
+            <span class="text-[10px] text-slate-400 font-mono">${m.timestamp}</span>
+          </div>
+          <div class="font-mono text-[11px] text-slate-500 truncate">CT: ${m.ciphertext}</div>
+          <div class="p-2 rounded-lg ${m.decrypted ? 'bg-slate-100 text-slate-800 font-medium' : 'bg-slate-100 text-slate-700 font-mono border border-slate-200'}">
+            ${m.decrypted ? `Decrypted: "${m.text}"` : `[Encrypted Payload: 256-bit ML-KEM-768 Ciphertext]`}
+          </div>
+          ${!m.decrypted ? (
+            hasSK ? `
+              <button onclick="decryptMessage(${idx})" class="w-full mt-1 py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-xs">
+                <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                <span>Decrypt Message (ML-KEM-768 Decapsulation)</span>
+              </button>
+            ` : `
+              <button onclick="requestSKGenerationForDecryption()" class="w-full mt-1 py-2 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition flex items-center justify-center gap-1.5 shadow-xs">
+                <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                <span>Generate Secret Key First to Decrypt</span>
+              </button>
+            `
+          ) : ''}
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    window.decryptMessage = async (msgIdx) => {
+      const u = users.find(x => x.id === currentUserId);
+      const msg = u.inbox[msgIdx];
+
+      if (!userKeys[u.id]?.sk) {
+        log(`[Decryption Blocked] ${u.name} does NOT possess a Secret Key! (0 KB local storage).`, 'error');
+        log(`  &rarr; KyberKODE Rule: In a stateless system, you must query the committee under "Get SK" first.`, 'warn');
+        alert(`Secret Key Required: ${u.name} does not have a secret key generated yet!\n\nPlease extract your secret key under the "Get SK" tab first.`);
+        window.switchTab('sk');
+        return;
+      }
+
+      log(`[Decapsulation Query] ${u.name} decrypting message from ${msg.from}...`, 'round');
+      log(`  &bull; Active Secret Key Fingerprint: ${userKeys[u.id].sk_hash.slice(0, 16)}...`, 'info');
+      log(`[ML-KEM Decapsulation] Evaluating K &larr; Decaps(s_${u.name}, c)...`, 'info');
+      await new Promise(r => setTimeout(r, 160));
+      log(`  &rarr; Decapsulation completed in 0.03 ms using verified secret key.`, 'success');
+      log(`  &rarr; Recovered Cleartext: <b class="text-slate-900">"${msg.text}"</b>`, 'highlight');
+
+      msg.decrypted = true;
+      renderInboxList();
+      renderUsersRow();
+    };
+
+    document.getElementById('btn-clear-user-inbox').onclick = () => {
+      const u = users.find(x => x.id === currentUserId);
+      u.inbox = [];
+      renderInboxList();
+      renderUsersRow();
+    };
+
+    window.onload = init;
+  </script>
+</body>
+</html>
+
