@@ -1,9 +1,5 @@
 # Pro-KODE: Post-Quantum Keys on Demand with Active MPC
 
-Clean, bug-free reference implementation, automated verification suite, analytical LWR parameter screening, interactive browser visualizer, and MP-SPDZ 0.4.4 specification scripts matching:
-
-> **Pro-KODE: Post-Quantum Keys on Demand with Active MPC**
-> Pierre-Alain Fouque, Matthieu Rambaud, and Rohitkumar R. Upadhyay
 
 ---
 
