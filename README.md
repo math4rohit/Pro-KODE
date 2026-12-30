@@ -1,113 +1,61 @@
-# Pro-KODE: Reference Implementation and Artifact Evaluation
+# Pro-KODE v2: Post-Quantum Keys on Demand with Active MPC
 
-This repository provides the reference implementation, reproducible benchmark harness, and interactive demonstration for:
-> **Pro-KODE: Actively Verifiable and Proactively Secure Post-Quantum Keys on Demand**
+Clean, bug-free reference implementation, automated verification suite, analytical LWR parameter screening, interactive browser visualizer, and MP-SPDZ 0.4.4 specification scripts matching:
 
----
-
-## 1. Repository Structure
-
-```
-pro-kode-code/
-├── src/
-│   └── pro_kode.cpp     # Complete C++20 reference implementation (NIST ML-KEM-768, ML-DSA-65)
-├── demo/
-│   └── index.html       # Standalone interactive web GUI (Open in any modern browser)
-├── mpc/
-│   └── pro_kode.mpc     # MP-SPDZ script for formal MPC protocol evaluation
-├── scripts/
-│   ├── build.sh / .bat  # Compilation scripts (Linux / Windows)
-│   └── run.sh / .bat    # Benchmark execution scripts (Linux / Windows)
-├── Makefile             # GNU Makefile for POSIX systems
-├── CMakeLists.txt       # CMake build configuration
-├── LICENSE              # MIT License
-└── README.md            # Artifact documentation
-```
+> **Pro-KODE: Post-Quantum Keys on Demand with Active MPC**
+> Pierre-Alain Fouque, Matthieu Rambaud, and Rohitkumar R. Upadhyay
 
 ---
 
-## 2. Requirements
+## Scope & Honesty Notice
 
-- **C++ Compiler**: Any standard C++20 compiler:
-  - GCC 11+
-  - Clang 13+
-  - MSVC 2019+
-- **Zero External C++ Dependencies**: The implementation is completely self-contained (includes native Keccak-f[1600] / SHAKE-256, Mersenne prime field arithmetic $\mathbb{F}_{2^{61}-1}$, and polynomial ring arithmetic).
-- Optional: Web browser (Chrome, Firefox, Safari, Edge) to run `demo/index.html`.
-- Optional: [MP-SPDZ](https://github.com/data61/MP-SPDZ) to run the formal MPC program.
+- **Verified locally (Python 3.12, stdlib only):**
+  - `src/ml_kem_768.py`: Full pure-Python **NIST FIPS 203 ML-KEM-768** (`KeyGen_internal`, `Encaps`, `Decaps`, implicit rejection, NTT, ByteEncode/Decode, exact 1184 B / 2400 B / 1088 B sizes).
+  - `src/pro_kode_ref.py`: Single-process functional simulation of Pro-KODE over `p' = 2^255 - 19`, `M = 512`, `q_prf = 4096`, `B = 33`, `kappa = 194`, OS CSPRNG (`secrets`), injective length-prefixed domain tags, exact floor-rounding `TruncHiLo`, **leak-free `b XOR r` daBit conversion** (never opens `b - r`), seeded ML-KEM-768, direct ML-KEM-768, direct ML-DSA-65 (`T = 6097`, `Power2Round`), epoch handover with fresh MAC key `alpha`, and an offline-recipient envelope (HKDF-SHA256 + SHAKE256-CTR + HMAC-SHA256; use AES-256-GCM or ChaCha20-Poly1305 in production).
+  - `src/verify_lwr_params.py`: Reproduces all closed-form bounds and Appendix D binary-LWR attack screens (including primal `(s, beta) = (8236, 8237)`).
+  - `tests/test_pro_kode.py`: Full automated unit-test suite (positive, negative, algebraic, and transcript non-leakage tests).
+- **Requires a Linux host with MP-SPDZ 0.4.4 (not executed on Windows):**
+  - `mpc/seeded_mlkem768.mpc`, `mpc/direct_mlkem768.mpc`, `mpc/direct_mldsa65.mpc`, and `mpc/run_benchmarks.sh`. No runtime or bandwidth numbers are claimed by this repository until you run `run_benchmarks.sh` on a real Linux host and commit the resulting `logs/`.
 
 ---
 
-## 3. Build & Run Instructions
+## Quick Start (Python Reference & Tests)
 
-### Option A: Linux / macOS (Makefile)
+No third-party packages are required (Python 3.10+ stdlib only):
+
 ```bash
-# Build the binary
-make
+# Run the full automated test suite
+python -m unittest discover -s tests -v
 
-# Run the benchmark suite
-./bin/pro_kode
+# Verify all closed-form bounds and Appendix D LWR screens
+python src/verify_lwr_params.py
 ```
 
-### Option B: Windows (Batch Scripts)
-```cmd
-# Build the binary
-scripts\build.bat
+Open `demo/index.html` in any modern browser for the interactive protocol visualizer.
 
-# Run the benchmark suite
-scripts\run.bat
-```
+---
 
-### Option C: CMake (Cross-Platform)
+## Running Real MP-SPDZ 0.4.4 Benchmarks (Linux)
+
 ```bash
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-./bin/pro_kode
+export MPSPDZ_DIR=/path/to/MP-SPDZ-0.4.4
+bash mpc/run_benchmarks.sh
 ```
 
----
-
-## 4. Benchmark Verification
-
-Running `./bin/pro_kode` executes the four evaluation phases reported in the paper:
-1. **Authenticated 1-Round DKG**: Distributed setup of master secret key with SPDZ IT-MACs.
-2. **Dynamic Committee Handover**: Proactive secret sharing refresh and committee reconfiguration ($10 \to 12$ servers) with cheat detection.
-3. **NIST ML-KEM-768 Key Derivation**: 6-round online MPC execution, zero-round CBD sampling, deterministic $\Delta = 0$ client reconstruction, and client algebraic norm-check.
-4. **NIST ML-DSA-65 Key Derivation**: Full derivation for lattice signature keys.
+This compiles `seeded_mlkem768.mpc` and `direct_mlkem768.mpc` over `p' = 2^255 - 19`, executes them under malicious Shamir (`n=3, t=1`), and saves raw logs under `logs/`.
 
 ---
 
-## 5. Interactive Browser Demonstration
+## Key Fixes Over the Earlier Prototype (`pro-kode-code/`)
 
-Open `demo/index.html` in any web browser. 
-
-The standalone GUI demonstrates:
-- Decentralized committee key generation from a $(t, n)$ threshold committee.
-- Step-by-step 6-round online MPC derivation protocol.
-- Active Byzantine cheat detection:
-  - **Inter-Server MAC failure**: Injects wire tampering into MPC intermediate states.
-  - **Client Algebraic Norm-Check failure**: Injects key poisoning into reconstructed shares.
-- Post-quantum stealth address messaging with ephemeral ML-KEM encapsulation/decapsulation.
+1. **Eliminated the `b - r` secret-bit leak** in `Bit2Field`: opens only `c = b + r - 2br = b XOR r`.
+2. **Matched field and rounding specs:** `p' = 2^255 - 19`, `B = 33`, `kappa = 194`, and exact floor rounding (no `+ 2^10` nearest-rounding offset).
+3. **Removed public secret-key reveal:** uses authorized private delivery (`reveal_to(0)` in MP-SPDZ).
+4. **Replaced fixed-seed `std::mt19937_64` with OS CSPRNG (`secrets`)** and rotates `alpha` freshly across epoch handovers.
+5. **Implemented full FIPS 203 ML-KEM-768** (rank 3, exact NTT, 1184/2400/1088 B encodings, implicit rejection) and direct ML-DSA-65 (`T = 6097`, `Power2Round_q(t, 13)`).
 
 ---
 
-## 6. Formal MP-SPDZ Evaluation
+## License
 
-To execute the protocol inside MP-SPDZ under malicious threshold models:
-```bash
-# 1. Copy script into MP-SPDZ
-cp mpc/pro_kode.mpc /path/to/MP-SPDZ/Programs/Source/
-
-# 2. Compile for 64-bit prime field
-cd /path/to/MP-SPDZ
-./compile.py pro_kode
-
-# 3. Run under malicious Shamir engine
-./Scripts/mal-shamir.sh pro_kode
-```
-
----
-
-## 7. License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
+MIT License. See [LICENSE](LICENSE).

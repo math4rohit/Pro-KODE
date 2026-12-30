@@ -1,15 +1,10 @@
-# Binaries and executables
-bin/*.exe
-bin/pro_kode
-*.exe
-*.o
-*.obj
-
-# Build directories
-build/
-cmake-build-*/
-.cache/
-
-# OS artifacts
-.DS_Store
-Thumbs.db
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.log
+*.sch
+*.bc
+Persistence/
+Player-Data/
+logs/
