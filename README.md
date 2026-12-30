@@ -1,20 +1,6 @@
 # Pro-KODE: Post-Quantum Keys on Demand with Active MPC
 
 
----
-
-## Scope & Honesty Notice
-
-- **Verified locally (Python 3.12, stdlib only):**
-  - `src/ml_kem_768.py`: Full pure-Python **NIST FIPS 203 ML-KEM-768** (`KeyGen_internal`, `Encaps`, `Decaps`, implicit rejection, NTT, ByteEncode/Decode, exact 1184 B / 2400 B / 1088 B sizes).
-  - `src/pro_kode_ref.py`: Single-process functional simulation of Pro-KODE over `p' = 2^255 - 19`, `M = 512`, `q_prf = 4096`, `B = 33`, `kappa = 194`, OS CSPRNG (`secrets`), injective length-prefixed domain tags, exact floor-rounding `TruncHiLo`, **leak-free `b XOR r` daBit conversion** (never opens `b - r`), seeded ML-KEM-768, direct ML-KEM-768, direct ML-DSA-65 (`T = 6097`, `Power2Round`), epoch handover with fresh MAC key `alpha`, and an offline-recipient envelope (HKDF-SHA256 + SHAKE256-CTR + HMAC-SHA256; use AES-256-GCM or ChaCha20-Poly1305 in production).
-  - `src/verify_lwr_params.py`: Reproduces all closed-form bounds and Appendix D binary-LWR attack screens (including primal `(s, beta) = (8236, 8237)`).
-  - `tests/test_pro_kode.py`: Full automated unit-test suite (positive, negative, algebraic, and transcript non-leakage tests).
-- **Requires a Linux host with MP-SPDZ 0.4.4 (not executed on Windows):**
-  - `mpc/seeded_mlkem768.mpc`, `mpc/direct_mlkem768.mpc`, `mpc/direct_mldsa65.mpc`, and `mpc/run_benchmarks.sh`. No runtime or bandwidth numbers are claimed by this repository until you run `run_benchmarks.sh` on a real Linux host and commit the resulting `logs/`.
-
----
-
 ## Quick Start (Python Reference & Tests)
 
 No third-party packages are required (Python 3.10+ stdlib only):
