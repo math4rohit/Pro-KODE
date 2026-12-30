@@ -46,16 +46,6 @@ This compiles `seeded_mlkem768.mpc` and `direct_mlkem768.mpc` over `p' = 2^255 -
 
 ---
 
-## Key Fixes Over the Earlier Prototype (`pro-kode-code/`)
-
-1. **Eliminated the `b - r` secret-bit leak** in `Bit2Field`: opens only `c = b + r - 2br = b XOR r`.
-2. **Matched field and rounding specs:** `p' = 2^255 - 19`, `B = 33`, `kappa = 194`, and exact floor rounding (no `+ 2^10` nearest-rounding offset).
-3. **Removed public secret-key reveal:** uses authorized private delivery (`reveal_to(0)` in MP-SPDZ).
-4. **Replaced fixed-seed `std::mt19937_64` with OS CSPRNG (`secrets`)** and rotates `alpha` freshly across epoch handovers.
-5. **Implemented full FIPS 203 ML-KEM-768** (rank 3, exact NTT, 1184/2400/1088 B encodings, implicit rejection) and direct ML-DSA-65 (`T = 6097`, `Power2Round_q(t, 13)`).
-
----
-
 ## License
 
 MIT License. See [LICENSE](LICENSE).
